@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenViking Dashboard</title>
+<link rel="icon" type="image/svg+xml" href="/ov-logo.svg">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0b0d11;
+    --surface:#121418;
+    --surface-2:#181b22;
+    --border:#232630;
+    --border-2:#2d303a;
+    --accent:#60a5fa;
+    --accent-dim:#1e3a5f;
+    --accent-bg:rgba(96,165,250,.08);
+    --green:#4ade80;
+    --green-bg:rgba(74,222,128,.08);
+    --yellow:#fbbf24;
+    --yellow-bg:rgba(251,191,36,.08);
+    --red:#f87171;
+    --red-bg:rgba(248,113,113,.08);
+    --purple:#a78bfa;
+    --purple-bg:rgba(167,139,250,.08);
+    --cyan:#22d3ee;
+    --text:#e2e4ea;
+    --text-2:#9498a3;
+    --text-3:#5c6070;
+    --shadow:0 2px 8px rgba(0,0,0,.4);
+    --radius:10px;
+    --radius-sm:6px;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    --mono:'SF Mono',SFMono-Regular,ui-monospace,'DejaVu Sans Mono',Menlo,Consolas,monospace;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.5;min-height:100vh}
+  .l{max-width:1200px;margin:0 auto;padding:24px}
+  .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+  .hd-l{display:flex;align-items:center;gap:12px}
+  .hd-icon{flex-shrink:0}
+  .hd h1{font-size:20px;font-weight:600}
+  .sub{font-size:12px;color:var(--text-2);margin-top:2px}
+  .hd-r{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--text-2)}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid var(--border);background:var(--surface)}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--text-3)}
+  .badge .dot.ok{background:var(--green)}
+  .badge .dot.err{background:var(--red)}
+  select{padding:4px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;font-family:var(--font)}
+  .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:20px}
+  .c{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+  .c-l{font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+  .c-v{font-size:32px;font-weight:700;line-height:1}
+  .c-s{font-size:12px;color:var(--text-2)}
+  .ct{display:flex;flex-wrap:wrap;gap:6px}
+  .ct span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:var(--radius-sm);background:var(--surface-2);font-size:12px}
+  .ct .n{color:var(--accent);font-weight:600}
+  .ct .l{color:var(--text-2)}
+  .db{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .db-r{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+  .db-bar{height:4px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+  .db-bar span{display:block;height:100%;border-radius:4px;transition:width .3s}
+  .db-bar .h{background:#f87171}
+  .db-bar .w{background:#fbbf24}
+  .db-bar .c{background:#60a5fa}
+  .db-r{transition:background 150ms}
+  .db-r[onclick]{cursor:pointer}
+  .db-r[onclick]:hover{background:var(--surface-2);border-radius:4px}
+  .db-r[onclick] strong{font-feature-settings:"tnum"}
+  .tc{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+  @media(max-width:700px){.tc{grid-template-columns:1fr}}
+  .sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sc-h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
+  .sc-h h2{font-size:13.5px;font-weight:600}
+  .sc-b{padding:12px 16px}
+  .toggles{display:flex;gap:2px;background:var(--surface-2);border-radius:var(--radius-sm);padding:2px}
+  .toggles button{padding:4px 12px;border:none;border-radius:4px;background:transparent;color:var(--text-2);font-size:11px;cursor:pointer;font-family:var(--font);font-weight:500;transition:all 120ms}
+  .toggles button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .toggles button:hover:not(.active){color:var(--text)}
+  .tw{overflow-x:auto}
+  .tw table{width:100%;border-collapse:collapse;font-size:12px}
+  .tw th{text-align:left;padding:6px 8px;color:var(--text-3);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap}
+  .tw td{padding:5px 8px;border-bottom:1px solid var(--border-2)}
+  .mono{font-family:var(--mono)}
+  .trunc{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .score{font-feature-settings:"tnum";font-variant-numeric:tabular-nums}
+  .srch{display:flex;gap:8px}
+  .srch input{flex:1;padding:8px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:13px;font-family:var(--font)}
+  .srch input::placeholder{color:var(--text-3)}
+  .srch button{padding:8px 16px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);transition:background 120ms}
+  .srch button:hover{background:#3b82f6}
+  .loading{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);padding:12px}
+  .empty{display:flex;align-items:center;justify-content:center;padding:30px 16px;color:var(--text-3);font-size:13px}
+  .err{color:var(--red);font-size:13px;padding:8px}
+  .spin{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .tr{display:flex;gap:10px;padding:8px 12px;margin:0 -12px;cursor:pointer;border-radius:var(--radius-sm);transition:background 120ms}
+  .tr:hover{background:var(--surface-2)}
+  .tr .ic{font-size:16px;flex-shrink:0}
+  .tr .inf{flex:1;min-width:0}
+  .tr .tl{font-size:12px;color:var(--text);font-weight:500;margin-bottom:2px;word-break:break-all}
+  .tr .sb{font-size:11px;color:var(--text-3)}
+  .sc-h .ts{font-size:11px;color:var(--text-3)}
+
+  /* Modal */
+  .mo-overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+  .mo-overlay.hidden{display:none}
+  .mo{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);width:100%;max-width:640px;max-height:80vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.5)}
+  .mo-hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer;position:sticky;top:0;background:var(--surface);z-index:1}
+  .mo-hd h2{font-size:14px;font-weight:600}
+  .mo-hd .close{background:none;border:none;color:var(--text-2);cursor:pointer;font-size:12px;display:flex;align-items:center;gap:4px;font-family:var(--font)}
+  .mo-hd .close:hover{color:var(--text)}
+  .mo-bd{padding:12px 16px}
+  .mo-item{padding:10px 0;border-bottom:1px solid var(--border)}
+  .mo-item:last-child{border-bottom:none}
+  .mo-item .uri{font-family:var(--mono);font-size:11px;color:var(--accent);word-break:break-all;margin-bottom:4px}
+  .mo-item .abs{font-size:12.5px;color:var(--text-2);line-height:1.5}
+  .mo-item .ts{font-size:11px;color:var(--text-3);margin-top:2px}
+  .mo-item .cat{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:500;margin-bottom:6px}
+  .mo-item .cat.events{background:var(--accent-bg);color:var(--accent);border:1px solid rgba(96,165,250,.15)}
+  .mo-item .cat.entities{background:var(--purple-bg);color:var(--purple);border:1px solid rgba(167,139,250,.15)}
+  .mo-item .cat.preferences{background:var(--green-bg);color:var(--green);border:1px solid rgba(74,222,128,.15)}
+  .mo-item .cat.other{background:var(--yellow-bg);color:var(--yellow);border:1px solid rgba(251,191,36,.15)}
+</style>
+</head>
+<body>
+<div class="l" id="app">
+  <header class="hd">
+    <div class="hd-l">
+      <div class="hd-icon"><svg viewBox="0 0 32 32" style="width:22px;height:22px"><defs><linearGradient id="ov-bg-hd" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="6" fill="url(#ov-bg-hd)"/><ellipse cx="12.5" cy="16" rx="5.5" ry="6" fill="none" stroke="#fff" stroke-width="1.4"/><line x1="16.3" y1="11.3" x2="19.4" y2="21.3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><line x1="22.5" y1="11.3" x2="19.4" y2="21.3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg></div>
+      <div>
+        <h1>OpenViking <span id="version" style="font-weight:400;color:var(--text-2);font-size:14px"></span></h1>
+        <div class="sub">Memory Provider · Dashboard</div>
+      </div>
+    </div>
+    <div class="hd-r">
+      <span class="ts" id="ts"></span>
+      <span class="badge" id="badge">
+        <span class="dot"></span>
+        <span id="stxt">Conectando…</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Stats Grid -->
+  <div class="g" id="statsG"></div>
+
+  <!-- Two-col: Dashboard + Toggles -->
+  <div class="tc">
+    <div class="sc" id="dashCard">
+      <div class="sc-h"><h2>📊 Dashboard</h2></div>
+      <div class="sc-b" id="dashBody"><div class="loading"><div class="spin"></div> Cargando…</div></div>
+    </div>
+    <div class="sc">
+      <div class="sc-h"><h2>🔍 Búsqueda</h2></div>
+      <div class="sc-b">
+        <div class="srch">
+          <input type="text" id="qi" placeholder="Buscar en memorias…">
+          <button id="qb" onclick="search()">Buscar</button>
+        </div>
+        <div id="sr" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Explorer -->
+  <div class="sc">
+    <div class="sc-h">
+      <h2 id="explTitle">📂 Explorador</h2>
+      <div class="toggles" id="explToggles">
+        <button class="active" data-view="fs">Filesystem</button>
+        <button data-view="sessions">Sesiones</button>
+        <button data-view="agents">Agentes</button>
+        <button data-view="md">📝 MD</button>
+      </div>
+    </div>
+    <div class="sc-b" id="explBody"><div class="loading"><div class="spin"></div> Cargando…</div></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="mo-overlay hidden" id="modalEl">
+  <div class="mo">
+    <div class="mo-hd" id="modalHeader">
+      <h2 id="modalTitle">🌡️ Memorias</h2>
+      <button class="close" id="modalCloseBtn">✕ Cerrar</button>
+    </div>
+    <div class="mo-bd" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ─── API client ──────────────────────────────────────────────────────────────
+const H={'Content-Type':'application/json'};
+const BASE=window.location.origin;
+async function ap(u,o={}){const r=await fetch(u.startsWith('http')?u:BASE+u,{headers:H,...o});return r.json()}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function extractCategory(uri){
+  const m=uri.match(/\/memories\/(\w+)\//);
+  return m?m[1]:'other';
+}
+function catLabel(c){
+  const m={'events':'📅 Evento','entities':'🏗️ Entidad','preferences':'⚙️ Preferencia','profile':'👤 Perfil','cases':'📋 Caso','patterns':'🔁 Patrón','tools':'🔧 Herramienta','skills':'🎯 Skill','resources':'📚 Recurso'};
+  return m[c]||c;
+}
+function catClass(c){return ['events','entities','preferences'].includes(c)?c:'other'}
+function timeAgo(d){
+  const s=Math.floor((Date.now()-new Date(d).getTime())/1000);
+  if(s<60)return 'ahora';
+  if(s<3600)return Math.floor(s/60)+' min';
+  if(s<86400)return Math.floor(s/3600)+'h';
+  return Math.floor(s/86400)+'d';
+}
+
+// ─── Initialisation ──────────────────────────────────────────────────────────
+async function load(){
+  // Check health
+  try{
+    const h=await ap('/health');
+    const ok=h.status==='ok'||(!h.error);
+    const dot=document.querySelector('.badge .dot');
+    const txt=document.getElementById('stxt');
+    if(ok){
+      dot.className='dot ok';
+      txt.textContent='Online · api_key';
+      document.getElementById('ts').textContent=h.timestamp?new Date(h.timestamp).toLocaleString('es-BO',{day:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+      if(h.version)document.getElementById('version').textContent='v'+h.version;
+    }else{
+      dot.className='dot err';
+      txt.textContent='Error';
+    }
+  }catch(e){
+    document.querySelector('.badge .dot').className='dot err';
+    document.getElementById('stxt').textContent='Sin conexión';
+  }
+  // Stats
+  try{
+    const st=await ap('/api/v1/stats/memories');
+    if(st.status==='ok'){
+      const r=st.result;
+      const t=r.total_memories||0;
+      const cats=r.category_counts||{};
+      const dist=r.hotness_distribution||{};
+      const hot=dist.hot||0;
+      const warm=dist.warm||0;
+      const cold=dist.cold||0;
+      const sum=hot+warm+cold||1;
+      const catEntries=Object.entries(cats);
+      if(!document.getElementById('agentSelect')){
+        // Build server info: try to determine the host
+        const hostname=window.location.hostname||'localhost';
+        document.getElementById('statsG').innerHTML='<div class="c"><div class="c-l">🧠 Total</div><div class="c-v">'+t+'</div><div class="c-s">memorias indexadas</div></div><div class="c"><div class="c-l">🏷️ Por categoría</div><div class="ct">'+(catEntries.length?catEntries.map(([k,v])=>'<span><span class="n">'+v+'</span> <span class="l">'+k+'</span></span>').join(''):'<span style="color:var(--text-3);font-size:12px">Sin datos</span>')+'</div></div><div class="c"><div class="c-l">🌡️ Distribución <span style="font-weight:400;text-transform:none;color:var(--text-3);font-size:10px">(click para ver)</span></div><div class="db"><div class="db-r" onclick="showTempMemories(\'hot\')"><span>🔥 Hot</span><strong>'+hot+'</strong></div><div class="db-bar"><span class="h" style="width:'+(hot/sum*100)+'%"></span></div><div class="db-r" onclick="showTempMemories(\'warm\')"><span>⭐ Warm</span><strong>'+warm+'</strong></div><div class="db-bar"><span class="w" style="width:'+(warm/sum*100)+'%"></span></div><div class="db-r" onclick="showTempMemories(\'cold\')"><span>❄️ Cold</span><strong>'+cold+'</strong></div><div class="db-bar"><span class="c" style="width:'+(cold/sum*100)+'%"></span></div></div><div class="c-s" style="margin-top:6px">'+(st.oldest_memory_age_days?st.oldest_memory_age_days.toFixed(1)+'d la más antigua':'—')+'</div></div><div class="c"><div class="c-l">⚙️ Servidor</div><div style="display:flex;flex-direction:column;gap:3px;font-size:13px"><div class="db-r"><span>Endpoint</span><strong class="mono" style="font-size:11px">'+hostname+':'+(window.location.port||'1934')+'</strong></div><div class="db-r"><span>Backend</span><strong class="mono" style="font-size:11px">OpenViking</strong></div><div class="db-r" style="margin-top:2px"><span>Auth</span><strong>api_key</strong></div></div></div>';
+      }
+    }
+  }catch(e){}
+  // Dashboard body (session info)
+  loadDashboard();
+  // Explorer
+  loadExplorer('fs');
+}
+
+// ─── Dashboard tab ───────────────────────────────────────────────────────────
+async function loadDashboard(){
+  const b=document.getElementById('dashBody');
+  try{
+    const st=await ap('/api/v1/console/dashboard/summary');
+    const r=st.result||{};
+    const agents=r.agent_overview?.items||[];
+    const memTotal=r.total_memories||'?';
+    let html='<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">';
+    html+='<span style="font-size:12px;color:var(--text-2)">🧠 Memorias: <strong style="color:var(--text)">'+memTotal+'</strong></span>';
+    html+='<span style="font-size:12px;color:var(--text-2)">🤖 Agentes: <strong style="color:var(--text)">'+agents.length+'</strong></span>';
+    html+='</div>';
+    if(agents.length){
+      html+='<div class="tw"><table><thead><tr><th>Agente</th><th>Último acceso</th><th>Actividad</th></tr></thead><tbody>';
+      for(const a of agents){
+        const ago=a.last_seen_at?timeAgo(a.last_seen_at):'—';
+        const cls=a.is_active?'<span style="color:var(--green)">● Activo</span>':'<span style="color:var(--text-3)">○ Inactivo</span>';
+        html+='<tr><td><strong>'+esc(a.agent_id||'?')+'</strong></td><td class="mono" style="color:var(--text-2)">'+ago+'</td><td>'+cls+'</td></tr>';
+      }
+      html+='</tbody></table></div>';
+    }else{
+      html+='<div class="empty">🤖 No hay agentes registrados</div>';
+    }
+    b.innerHTML=html;
+  }catch(e){
+    b.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+
+// ─── Search ──────────────────────────────────────────────────────────────────
+async function search(){
+  const q=document.getElementById('qi').value.trim();
+  const res=document.getElementById('sr');
+  if(!q){res.innerHTML='';return}
+  res.innerHTML='<div class="loading"><div class="spin"></div> Buscando…</div>';
+  try{
+    const d=await ap('/api/v1/search/search',{method:'POST',body:JSON.stringify({query:q,mode:'auto',limit:15})});
+    const memories=d.result?.memories||[];
+    const resources=d.result?.resources||[];
+    const total=(d.result?.total||0);
+    if(!total){
+      res.innerHTML='<div class="empty">🔍 Sin resultados para "'+esc(q)+'"</div>';
+      return;
+    }
+    let html='<div style="margin-bottom:8px;font-size:12px;color:var(--text-2)">'+total+' resultado(s)</div>';
+    html+='<div class="tw"><table><thead><tr><th style="width:40px">Score</th><th>URI</th><th>Abstract</th></tr></thead><tbody>';
+    const all=[...memories,...resources];
+    for(const m of all){
+      const uri=m.uri||'?';
+      const ab=(m.abstract||'').substring(0,120)||'—';
+      const uriDisp=uri.length>60?uri.substring(0,55)+'…':uri;
+      const sc=m.score?m.score.toFixed(3):'—';
+      html+='<tr><td class="score">'+sc+'</td><td class="mono trunc" title="'+uri+'">'+uriDisp+'</td><td class="abst trunc" title="'+ab+'">'+ab+'</td></tr>';
+    }
+    html+='</tbody></table></div>';
+    res.innerHTML=html;
+  }catch(e){
+    res.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+
+// ─── Entries ─────────────────────────────────────────────────────────────────
+async function loadSessions(b){
+  try{
+    const d=await ap('/api/v1/console/dashboard/summary');
+    const items=d.result?.sessions?.items||[];
+    let html='';
+    if(!items.length){b.innerHTML='<div class="empty">📋 Sin sesiones recientes</div>';return}
+    for(const s of items.slice(0,15)){
+      const t=s.title||'Sin título';
+      const sid=s.session_id||'';
+      const ago=s.last_message_at?timeAgo(s.last_message_at):'';
+      html+='<div class="tr" onclick="searchByID(\''+esc(sid)+'\')"><div class="ic">💬</div><div class="inf"><div class="tl">'+esc(t)+'</div><div class="sb">'+esc(sid.substring(0,24))+' · '+ago+'</div></div></div>';
+    }
+    b.innerHTML=html;
+  }catch(e){
+    b.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+function searchByID(sid){
+  document.getElementById('qi').value=sid;
+  search();
+}
+
+async function loadFS(b){
+  const currentPath=b.dataset.fsPath||'viking://';
+  try{
+    const d=await ap('/api/v1/fs/tree?uri='+encodeURIComponent(currentPath)+'&depth=3');
+    const items=d.status==='ok'?d.result||[]:[];
+    let html='<div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+    html+='<select onchange="navigateFS(this.value)" style="font-size:11px;font-family:var(--mono);max-width:300px"><option value="viking://">viking://</option><option value="viking://user/default/memories/">memories/</option><option value="viking://user/default/memories/events/">events/</option><option value="viking://user/default/memories/entities/">entities/</option><option value="viking://resources/">resources/</option><option value="viking://agent/">agent/</option></select>';
+    html+='<span style="font-size:11px;color:var(--text-3);font-family:var(--mono)">'+esc(currentPath)+'</span>';
+    html+='</div>';
+    if(items.length){
+      html+='<div class="tw"><table><thead><tr><th>Nombre</th><th>Tipo</th><th>Tamaño</th></tr></thead><tbody>';
+      const dirs=items.filter(i=>i.isDir);
+      const fils=items.filter(i=>!i.isDir);
+      for(const d of dirs){
+        const nm=d.rel_path||d.uri.split('/').pop();
+        const next=d.uri+'/';
+        html+='<tr style="cursor:pointer" onclick="navigateFS(\\''+esc(next)+'\\',this)"><td>📁 '+esc(nm)+'</td><td>Directorio</td><td class="mono" style="color:var(--text-3)">—</td></tr>';
+      }
+      for(const f of fils.slice(0,50)){
+        const nm=f.rel_path||f.uri.split('/').pop();
+        html+='<tr style="cursor:pointer" onclick="openVikingFile(\\''+esc(f.uri)+'\\',this)"><td class="mono" style="color:var(--accent)">📄 '+esc(nm)+'</td><td style="color:var(--text-2)">'+(f.size+' bytes')+'</td><td class="mono" style="color:var(--text-3)"></td></tr>';
+      }
+      html+='</tbody></table></div>';
+    }else{
+      html+='<div class="empty">📁 Vacío</div>';
+    }
+    b.dataset.fsPath=currentPath;
+    b.innerHTML=html;
+  }catch(e){
+    b.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+function navigateFS(p,el){
+  const b=document.getElementById('explBody');
+  b.dataset.fsPath=p;
+  loadFS(b);
+}
+
+function openVikingFile(uri,el){
+  window.open('/md/viking-read?uri='+encodeURIComponent(uri),'_blank');
+}
+
+async function loadAgents(b){
+  const stats=await ap('/api/v1/stats/memories');
+  const memTotal=stats.status==='ok'?stats.result.total_memories:'?';
+  let html='<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">';
+  html+='<span style="font-size:12px;color:var(--text-2)">🧠 Memorias: <strong style="color:var(--text)">'+memTotal+'</strong></span>';
+  html+='</div>';
+  try{
+    const d=await ap('/api/v1/console/dashboard/summary');
+    const ovAgents=d.result?.agent_overview?.items||[];
+    html+='<div class="tw"><table><thead><tr><th>Agente</th><th>Estado</th><th>Último acceso</th></tr></thead><tbody>';
+    for(const a of ovAgents){
+      const ago=a.last_seen_at?timeAgo(a.last_seen_at):'—';
+      const status=a.is_active?'<span style="color:var(--green)">● Activo</span>':'<span style="color:var(--text-3)">○ Inactivo</span>';
+      html+='<tr><td><strong>'+esc(a.agent_id||'?')+'</strong></td><td>'+status+'</td><td class="mono" style="color:var(--text-2)">'+ago+'</td></tr>';
+    }
+    html+='</tbody></table></div>';
+  }catch(e){
+    html+='<div class="empty">🤖 Sin información de agentes</div>';
+  }
+  b.innerHTML=html;
+}
+
+async function loadMD(b){
+  let path=b.dataset.mdPath||'/home/';
+  try{
+    const d=await ap('/md/list?path='+encodeURIComponent(path));
+    if(d.status!=='ok'){b.innerHTML='<div class=\\"err\\">'+esc(d.error?.message||'Error')+'</div>';return}
+    const info=d.result;
+    // Breadcrumb
+    const parents=info.path.split('/').filter(Boolean);
+    let breadcrumb='<div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px;font-family:var(--mono)">';
+    let accum='';
+    for(const p of parents){
+      accum+='/'+p;
+      breadcrumb+='<button onclick="goMDDir(\''+esc(accum).replace(/'/g,"\\'")+'\')" style="background:none;border:none;color:var(--text-2);cursor:pointer;padding:2px 6px;border-radius:4px;transition:background 120ms">'+esc(p||'/')+'</button>';
+      breadcrumb+='<span style="color:var(--text-3)">/</span>';
+    }
+    breadcrumb+='</div>';
+
+    let html=breadcrumb;
+    html+='<div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">';
+    for(const root of ['/home/','/opt/','/etc/']){
+      const label=root.replace(/\/$/,'').split('/').pop()||root;
+      html+='<button onclick="goMDDir(\''+root.replace(/'/g,"\\'")+'\')" style="padding:4px 12px;border-radius:var(--radius-sm);font-size:11.5px;font-weight:500;border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);cursor:pointer;font-family:var(--font)">📂 '+esc(label)+'</button>';
+    }
+    html+='</div>';
+
+    const entries=info.entries||[];
+    if(!entries.length){
+      html+='<div class="empty">📁 Vacío</div>';
+      b.innerHTML=html;
+      return;
+    }
+    html+='<div class="tw"><table><thead><tr><th>Nombre</th><th>Tamaño</th></tr></thead><tbody>';
+    const dirs=entries.filter(e=>e.is_dir);
+    const files=entries.filter(e=>!e.is_dir);
+    for(const e of dirs){
+      html+='<tr style="cursor:pointer" onclick="goMDDir(\''+esc(e.path).replace(/'/g,"\\'")+'\')"><td>📁 '+esc(e.name)+'</td><td class="mono" style="color:var(--text-3)">—</td></tr>';
+    }
+    for(const e of files){
+      html+='<tr style="cursor:pointer" onclick="openMDFile(\''+esc(e.path).replace(/'/g,"\\'")+'\')"><td class="mono" style="color:var(--accent)">📄 '+esc(e.name)+'</td><td class="mono" style="color:var(--text-3)">'+e.size+' B</td></tr>';
+    }
+    html+='</tbody></table></div>';
+    b.dataset.mdPath=path;
+    b.innerHTML=html;
+  }catch(e){
+    b.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+function goMDDir(p){
+  const b=document.getElementById('explBody');
+  b.dataset.mdPath=p;
+  loadMD(b);
+}
+function openMDFile(p){
+  window.open('/md/read?path='+encodeURIComponent(p),'_blank');
+}
+
+// ─── Explorer toggles ────────────────────────────────────────────────────────
+document.getElementById('explToggles').addEventListener('click',function(e){
+  const btn=e.target.closest('button');
+  if(!btn||!btn.dataset.view)return;
+  document.querySelectorAll('#explToggles button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const b=document.getElementById('explBody');
+  const v=btn.dataset.view;
+  b.innerHTML='<div class="loading"><div class="spin"></div> Cargando…</div>';
+  if(v==='fs')loadFS(b);
+  else if(v==='sessions')loadSessions(b);
+  else if(v==='agents')loadAgents(b);
+  else if(v==='md')loadMD(b);
+});
+
+// ─── Modal ───────────────────────────────────────────────────────────────────
+async function showTempMemories(temp){
+  const icons={hot:'🔥',warm:'⭐',cold:'❄️'};
+  const titles={hot:'🔥 Memorias calientes',warm:'⭐ Memorias activas',cold:'❄️ Memorias frías'};
+  const mo=document.getElementById('modalEl');
+  const mt=document.getElementById('modalTitle');
+  const mb=document.getElementById('modalBody');
+  mt.textContent=titles[temp]||'🌡️ Memorias '+temp;
+  mo.classList.remove('hidden');
+  mb.innerHTML='<div class="loading"><div class="spin"></div> Cargando…</div>';
+
+  try{
+    const st=await ap('/api/v1/stats/memories');
+    const dist=st.status==='ok'?st.result.hotness_distribution||{}:{};
+    const count=dist[temp]||0;
+
+    if(!count){
+      mb.innerHTML='<div class="empty">'+icons[temp]+' No hay memorias '+temp+'</div>';
+      return;
+    }
+
+    const tree=await ap('/api/v1/fs/tree?uri=viking://user/default/memories/&depth=5');
+    const items=tree.status==='ok'?tree.result||[]:[];
+
+    const files=items.filter(i=>!i.isDir && !i.uri.endsWith('.overview.md') && !i.uri.endsWith('.abstract.md'));
+
+    if(!files.length){
+      mb.innerHTML='<div class="empty">'+icons[temp]+' No hay memorias '+temp+'</div>';
+      return;
+    }
+
+    // Sort by modFull descending (newest first)
+    files.sort(function(a,b){
+      const ta=a.modFull||'', tb=b.modFull||'';
+      if(ta<tb) return 1;
+      if(ta>tb) return -1;
+      return 0;
+    });
+
+    let html='<div style="margin-bottom:10px;color:var(--text-2);font-size:12px">'+files.length+' memoria(s) · todas en ⭐ Warm</div>';
+    for(const f of files){
+      const cat=extractCategory(f.uri);
+      const ab=(f.abstract||'').substring(0,200)||'—';
+      const uriEsc=f.uri.replace(/'/g,"\\'");
+      html+='<div class="mo-item"><span class="cat '+catClass(cat)+'">'+catLabel(cat)+'</span><div class="uri" style="cursor:pointer" onclick="openVikingFile(\''+uriEsc+'\')" title="Click para leer">📄 '+f.uri+'</div>'+(f.modFull?'<div class="ts">🕐 '+f.modFull+'</div>':'')+'<div class="abs">'+ab+'</div></div>';
+    }
+    mb.innerHTML=html;
+  }catch(e){
+    mb.innerHTML='<div class="err">'+e.message+'</div>';
+  }
+}
+
+// Wire close handlers once
+(function(){
+  const el=document.getElementById('modalEl');
+  const header=document.getElementById('modalHeader');
+  const btn=document.getElementById('modalCloseBtn');
+  const body=document.getElementById('modalBody');
+
+  el.addEventListener('click',function(e){
+    if(e.target===el) closeModal();
+  });
+  header.addEventListener('click',function(){closeModal()});
+  btn.addEventListener('click',function(){closeModal()});
+  body.addEventListener('click',function(e){e.stopPropagation()});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape' && !el.classList.contains('hidden')) closeModal();
+  });
+})();
+
+function closeModal(){
+  document.getElementById('modalEl').classList.add('hidden');
+}
+
+document.getElementById('qi').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+load();
+</script>
+</body>
+</html>
